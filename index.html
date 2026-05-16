@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Урок авторизации на Django</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      color: #333;
+      background-color: #f8f9fa;
+    }
+
+    .container {
+      max-width: 960px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+      padding: 2rem;
+      margin-top: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    h1 {
+      color: #2c3e50;
+      border-bottom: 3px solid #3498db;
+      padding-bottom: 0.5rem;
+    }
+
+    h2 {
+      color: #2c3e50;
+      margin-top: 1.8rem;
+      border-left: 4px solid #3498db;
+      padding-left: 1rem;
+    }
+
+    h3 {
+      color: #2c3e50;
+      margin-top: 1.5rem;
+      font-size: 1.3rem;
+    }
+
+    pre {
+      background: #282c34;
+      color: #abb2bf;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    code {
+      background: #f4f4f4;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: #d63384;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+    }
+
+    .alert {
+      border-radius: 10px;
+      border-left: 4px solid;
+    }
+
+    .step {
+      background: #f8fafc;
+      border-left: 4px solid #3498db;
+      padding: 1rem;
+      margin: 1.5rem 0;
+      border-radius: 8px;
+    }
+
+    .card-custom {
+      background: #ffffff;
+      border: 1px solid #e0e0e0;
+      border-radius: 12px;
+      padding: 1.2rem;
+      margin: 1rem 0;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    hr {
+      margin: 2rem 0;
+    }
+
+    .small-note {
+      color: #6c757d;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+
+  <h1>Простая авторизация на Django</h1>
+
+  <h2>Что мы сделаем</h2>
+  <ul>
+    <li>Создадим Django-проект с нуля</li>
+    <li>Добавим страницы: <strong>регистрация, вход, личный кабинет</strong></li>
+    <li>Научимся разграничивать доступ между гостями и авторизованными пользователями</li>
+    <li>Добавим закрытую страницу, которую нельзя открыть без входа</li>
+    <li>Посмотрим пользователей через админ-панель Django</li>
+    <li>Разберём частые ошибки</li>
+  </ul>
+
+  <div class="alert alert-info">
+    В Django уже <strong>встроена</strong> система авторизации. Не нужно самостоятельно писать проверку паролей,
+    хранение сессий и защиту страниц.
+  </div>
+
+  <hr>
+
+  <h2>0. Установка Django</h2>
+
+  <div class="step">
+    <h3>Шаг 0. Создаём виртуальное окружение</h3>
+
+    <p>
+      Виртуальное окружение нужно, чтобы зависимости проекта хранились отдельно
+      и не мешали другим Python-проектам.
+    </p>
+
+    <pre><code>python -m venv venv</code></pre>
+
+    <p><strong>Активируем виртуальное окружение на Windows PowerShell:</strong></p>
+
+    <pre><code>venv\Scripts\activate</code></pre>
+
+    <p><strong>На macOS / Linux:</strong></p>
+
+    <pre><code>source venv/bin/activate</code></pre>
+
+    <p>Устанавливаем Django:</p>
+
+    <pre><code>pip install django</code></pre>
+
+    <p>Проверяем установку:</p>
+
+    <pre><code>django-admin --version</code></pre>
+
+    <div class="alert alert-success">
+      ✅ Если появилась версия Django, значит установка прошла успешно.
+    </div>
+  </div>
+
+  <hr>
+
+  <h2>1. Подготовка проекта</h2>
+
+  <div class="step">
+    <h3>Шаг 1. Создаём проект и приложение</h3>
+
+    <pre><code>django-admin startproject auth_example
+cd auth_example
+python manage.py startapp users</code></pre>
+
+    <p>
+      В результате будет создан проект <code>auth_example</code> и приложение <code>users</code>.
+    </p>
+
+    <p>
+      Проект отвечает за общие настройки сайта, а приложение <code>users</code>
+      будет отвечать за регистрацию, вход, выход и личный кабинет.
+    </p>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 2. Регистрируем приложение</h3>
+
+    <p>
+      Откройте файл <code>auth_example/settings.py</code>,
+      найдите список <code>INSTALLED_APPS</code> и добавьте туда приложение <code>users</code>.
+    </p>
+
+    <pre><code>INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+
+    'users',
+]</code></pre>
+
+    <div class="alert alert-warning">
+      Если не добавить приложение в <code>INSTALLED_APPS</code>, Django не будет видеть его шаблоны,
+      формы и другие файлы.
+    </div>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 3. Настройка основных маршрутов</h3>
+
+    <p>
+      В файле <code>auth_example/urls.py</code> подключим маршруты приложения <code>users</code>.
+    </p>
+
+    <pre><code>from django.contrib import admin
+from django.urls import path, include
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', include('users.urls')),
+]</code></pre>
+
+    <p>
+      Теперь все страницы сайта будут обрабатываться в файле <code>users/urls.py</code>.
+    </p>
+  </div>
+
+  <hr>
+
+  <h2>2. Главная страница</h2>
+
+  <div class="step">
+    <h3>Шаг 4. Создаём файл users/urls.py</h3>
+
+    <p>
+      Внутри папки <code>users</code> создайте файл <code>urls.py</code>.
+    </p>
+
+    <pre><code>from django.urls import path
+from django.contrib.auth import views as auth_views
+from . import views
+
+urlpatterns = [
+    path('', views.home, name='home'),
+]</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 5. Создаём view для главной страницы</h3>
+
+    <p>Откройте файл <code>users/views.py</code> и добавьте:</p>
+
+    <pre><code>from django.shortcuts import render
+
+def home(request):
+    return render(request, 'users/home.html')</code></pre>
+
+    <p>
+      Функция <code>home</code> принимает запрос пользователя и возвращает HTML-шаблон
+      <code>home.html</code>.
+    </p>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 6. Создаём шаблон главной страницы</h3>
+
+    <p>
+      Создайте папки и файл:
+    </p>
+
+    <pre><code>users/templates/users/home.html</code></pre>
+
+    <p>Код файла <code>home.html</code>:</p>
+
+    <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Главная&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div class="container mt-5 text-center"&gt;
+    &lt;h1&gt;
+        Добро пожаловать!
+        {% if user.is_authenticated %}
+            , {{ user.username }}
+        {% endif %}
+    &lt;/h1&gt;
+
+    &lt;div class="mt-4"&gt;
+        {% if user.is_authenticated %}
+            &lt;a href="{% url 'profile' %}" class="btn btn-primary"&gt;Личный кабинет&lt;/a&gt;
+            &lt;a href="{% url 'secret' %}" class="btn btn-warning"&gt;Закрытая страница&lt;/a&gt;
+            &lt;a href="{% url 'logout' %}" class="btn btn-danger"&gt;Выйти&lt;/a&gt;
+        {% else %}
+            &lt;a href="{% url 'login' %}" class="btn btn-primary"&gt;Войти&lt;/a&gt;
+            &lt;a href="{% url 'register' %}" class="btn btn-success"&gt;Регистрация&lt;/a&gt;
+        {% endif %}
+    &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  </div>
+
+  <hr>
+
+  <h2>3. Страница входа</h2>
+
+  <div class="step">
+    <h3>Шаг 7. URL для входа</h3>
+
+    <p>
+      В файле <code>users/urls.py</code> добавьте маршрут для входа:
+    </p>
+
+    <pre><code>path('login/', auth_views.LoginView.as_view(template_name='users/login.html'), name='login'),</code></pre>
+
+    <p>
+      <code>LoginView</code> — это встроенный класс Django для обработки входа пользователя.
+      Нам не нужно вручную проверять логин и пароль.
+    </p>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 8. Шаблон входа</h3>
+
+    <p>
+      Создайте файл:
+    </p>
+
+    <pre><code>users/templates/users/login.html</code></pre>
+
+    <p>Код файла <code>login.html</code>:</p>
+
+    <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Вход&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div class="container mt-5"&gt;
+    &lt;div class="row justify-content-center"&gt;
+        &lt;div class="col-md-4"&gt;
+
+            &lt;h2 class="mb-4"&gt;🔑 Вход&lt;/h2&gt;
+
+            &lt;form method="post"&gt;
+                {% csrf_token %}
+
+                {{ form.as_p }}
+
+                &lt;button type="submit" class="btn btn-primary w-100"&gt;
+                    Войти
+                &lt;/button&gt;
+            &lt;/form&gt;
+
+            &lt;p class="mt-3"&gt;
+                Нет аккаунта?
+                &lt;a href="{% url 'register' %}"&gt;Зарегистрируйтесь&lt;/a&gt;
+            &lt;/p&gt;
+
+            &lt;p&gt;
+                &lt;a href="{% url 'home' %}"&gt;← На главную&lt;/a&gt;
+            &lt;/p&gt;
+
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+
+    <div class="alert alert-info">
+      <code>{{ form.as_p }}</code> автоматически выводит поля формы входа:
+      имя пользователя и пароль.
+    </div>
+  </div>
+
+  <hr>
+
+  <h2>4. Страница регистрации</h2>
+
+  <div class="step">
+    <h3>Шаг 9. Создаём форму регистрации</h3>
+
+    <p>
+      Создайте файл <code>users/forms.py</code>.
+    </p>
+
+    <pre><code>from django import forms
+from django.contrib.auth.models import User
+from django.contrib.auth.forms import UserCreationForm
+
+class RegisterForm(UserCreationForm):
+    email = forms.EmailField(required=True)
+
+    class Meta:
+        model = User
+        fields = ['username', 'email', 'password1', 'password2']</code></pre>
+
+    <p>
+      Здесь мы используем стандартную форму <code>UserCreationForm</code>,
+      но добавляем обязательное поле <code>email</code>.
+    </p>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 10. View для регистрации</h3>
+
+    <p>
+      В файле <code>users/views.py</code> добавьте:
+    </p>
+
+    <pre><code>from django.shortcuts import render, redirect
+from django.contrib.auth import login
+from .forms import RegisterForm
+
+def register(request):
+    if request.method == 'POST':
+        form = RegisterForm(request.POST)
+
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect('profile')
+    else:
+        form = RegisterForm()
+
+    return render(request, 'users/register.html', {'form': form})</code></pre>
+
+    <p>
+      После успешной регистрации пользователь сразу входит в систему
+      и перенаправляется в личный кабинет.
+    </p>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 11. URL для регистрации</h3>
+
+    <p>
+      В файл <code>users/urls.py</code> добавьте:
+    </p>
+
+    <pre><code>path('register/', views.register, name='register'),</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 12. Шаблон регистрации</h3>
+
+    <p>
+      Создайте файл:
+    </p>
+
+    <pre><code>users/templates/users/register.html</code></pre>
+
+    <p>Код файла <code>register.html</code>:</p>
+
+    <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Регистрация&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div class="container mt-5"&gt;
+    &lt;div class="row justify-content-center"&gt;
+        &lt;div class="col-md-6"&gt;
+
+            &lt;h2 class="mb-4"&gt;Регистрация&lt;/h2&gt;
+
+            &lt;form method="post"&gt;
+                {% csrf_token %}
+
+                {{ form.as_p }}
+
+                &lt;button type="submit" class="btn btn-success w-100"&gt;
+                    Зарегистрироваться
+                &lt;/button&gt;
+            &lt;/form&gt;
+
+            &lt;p class="mt-3"&gt;
+                Уже есть аккаунт?
+                &lt;a href="{% url 'login' %}"&gt;Войти&lt;/a&gt;
+            &lt;/p&gt;
+
+            &lt;p&gt;
+                &lt;a href="{% url 'home' %}"&gt;← На главную&lt;/a&gt;
+            &lt;/p&gt;
+
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  </div>
+
+  <hr>
+
+  <h2>5. Личный кабинет и защита страниц</h2>
+
+  <div class="step">
+    <h3>Шаг 13. View профиля</h3>
+
+    <p>
+      В файле <code>users/views.py</code> добавьте:
+    </p>
+
+    <pre><code>from django.contrib.auth.decorators import login_required
+
+@login_required
+def profile(request):
+    return render(request, 'users/profile.html', {'user': request.user})</code></pre>
+
+    <p>
+      Декоратор <code>@login_required</code> запрещает открывать страницу
+      пользователям, которые не вошли в аккаунт.
+    </p>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 14. URL профиля</h3>
+
+    <p>
+      В файл <code>users/urls.py</code> добавьте:
+    </p>
+
+    <pre><code>path('profile/', views.profile, name='profile'),</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 15. Шаблон профиля</h3>
+
+    <p>
+      Создайте файл:
+    </p>
+
+    <pre><code>users/templates/users/profile.html</code></pre>
+
+    <p>Код файла <code>profile.html</code>:</p>
+
+    <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Профиль&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div class="container mt-5"&gt;
+
+    &lt;h2&gt;Привет, {{ user.username }}!&lt;/h2&gt;
+
+    &lt;p&gt;&lt;strong&gt;Email:&lt;/strong&gt; {{ user.email }}&lt;/p&gt;
+    &lt;p&gt;&lt;strong&gt;Аккаунт создан:&lt;/strong&gt; {{ user.date_joined|date:"d.m.Y H:i" }}&lt;/p&gt;
+    &lt;p&gt;&lt;strong&gt;Последний вход:&lt;/strong&gt; {{ user.last_login|date:"d.m.Y H:i" }}&lt;/p&gt;
+
+    &lt;a href="{% url 'home' %}" class="btn btn-secondary"&gt;На главную&lt;/a&gt;
+    &lt;a href="{% url 'secret' %}" class="btn btn-warning"&gt;Закрытая страница&lt;/a&gt;
+    &lt;a href="{% url 'logout' %}" class="btn btn-danger"&gt;Выйти&lt;/a&gt;
+
+&lt;/div&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  </div>
+
+  <hr>
+
+  <h2>6. Выход из системы</h2>
+
+  <div class="step">
+    <h3>Шаг 16. URL для выхода</h3>
+
+    <p>
+      В файл <code>users/urls.py</code> добавьте:
+    </p>
+
+    <pre><code>path('logout/', auth_views.LogoutView.as_view(next_page='login'), name='logout'),</code></pre>
+
+    <p>
+      После выхода пользователь будет перенаправлен на страницу входа.
+    </p>
+  </div>
+
+  <hr>
+
+  <h2>7. Закрытая страница</h2>
+
+  <div class="step">
+    <h3>Шаг 17. View закрытой страницы</h3>
+
+    <p>
+      Добавим страницу, которую могут видеть только авторизованные пользователи.
+    </p>
+
+    <p>В файл <code>users/views.py</code> добавьте:</p>
+
+    <pre><code>@login_required
+def secret_page(request):
+    return render(request, 'users/secret.html')</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 18. URL закрытой страницы</h3>
+
+    <p>
+      В файл <code>users/urls.py</code> добавьте:
+    </p>
+
+    <pre><code>path('secret/', views.secret_page, name='secret'),</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Шаг 19. Шаблон закрытой страницы</h3>
+
+    <p>
+      Создайте файл:
+    </p>
+
+    <pre><code>users/templates/users/secret.html</code></pre>
+
+    <p>Код файла <code>secret.html</code>:</p>
+
+    <pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Закрытая страница&lt;/title&gt;
+    &lt;link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+&lt;div class="container mt-5"&gt;
+
+    &lt;h2&gt;Закрытая страница&lt;/h2&gt;
+
+    &lt;p&gt;
+        Эту страницу могут видеть только пользователи, которые вошли в аккаунт.
+    &lt;/p&gt;
+
+    &lt;p&gt;
+        Сейчас вы вошли как:
+        &lt;strong&gt;{{ user.username }}&lt;/strong&gt;
+    &lt;/p&gt;
+
+    &lt;a href="{% url 'profile' %}" class="btn btn-primary"&gt;Назад в профиль&lt;/a&gt;
+    &lt;a href="{% url 'home' %}" class="btn btn-secondary"&gt;На главную&lt;/a&gt;
+
+&lt;/div&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+  </div>
+
+  <hr>
+
+  <h2>8. Настройка перенаправлений</h2>
+
+  <div class="step">
+    <h3>Шаг 20. Добавляем настройки авторизации</h3>
+
+    <p>
+      В файл <code>auth_example/settings.py</code> добавьте:
+    </p>
+
+    <pre><code>LOGIN_REDIRECT_URL = 'profile'
+LOGIN_URL = 'login'
+LOGOUT_REDIRECT_URL = 'login'</code></pre>
+
+    <p>
+      Что это значит:
+    </p>
+
+    <ul>
+      <li><code>LOGIN_REDIRECT_URL</code> — куда отправить пользователя после входа</li>
+      <li><code>LOGIN_URL</code> — куда отправить пользователя, если он пытается открыть закрытую страницу без входа</li>
+      <li><code>LOGOUT_REDIRECT_URL</code> — куда отправить пользователя после выхода</li>
+    </ul>
+  </div>
+
+  <hr>
+
+  <h2>9. Итоговые файлы</h2>
+
+  <div class="step">
+    <h3>Итоговый файл users/urls.py</h3>
+
+    <pre><code>from django.urls import path
+from django.contrib.auth import views as auth_views
+from . import views
+
+urlpatterns = [
+    path('', views.home, name='home'),
+
+    path('register/', views.register, name='register'),
+
+    path(
+        'login/',
+        auth_views.LoginView.as_view(template_name='users/login.html'),
+        name='login'
+    ),
+
+    path(
+        'logout/',
+        auth_views.LogoutView.as_view(next_page='login'),
+        name='logout'
+    ),
+
+    path('profile/', views.profile, name='profile'),
+
+    path('secret/', views.secret_page, name='secret'),
+]</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Итоговый файл users/views.py</h3>
+
+    <pre><code>from django.shortcuts import render, redirect
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+
+from .forms import RegisterForm
+
+
+def home(request):
+    return render(request, 'users/home.html')
+
+
+def register(request):
+    if request.method == 'POST':
+        form = RegisterForm(request.POST)
+
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect('profile')
+    else:
+        form = RegisterForm()
+
+    return render(request, 'users/register.html', {'form': form})
+
+
+@login_required
+def profile(request):
+    return render(request, 'users/profile.html', {'user': request.user})
+
+
+@login_required
+def secret_page(request):
+    return render(request, 'users/secret.html')</code></pre>
+  </div>
+
+  <div class="step">
+    <h3>Итоговый файл users/forms.py</h3>
+
+    <pre><code>from django import forms
+from django.contrib.auth.models import User
+from django.contrib.auth.forms import UserCreationForm
+
+
+class RegisterForm(UserCreationForm):
+    email = forms.EmailField(required=True)
+
+    class Meta:
+        model = User
+        fields = ['username', 'email', 'password1', 'password2']</code></pre>
+  </div>
+
+  <hr>
+
+  <h2>10. Запуск и проверка</h2>
+
+  <div class="card-custom">
+    <h3>Запускаем проект</h3>
+
+    <p>
+      Перед запуском нужно выполнить миграции.
+      Миграции создают таблицы в базе данных, в том числе таблицу пользователей.
+    </p>
+
+    <pre><code>python manage.py migrate
+python manage.py runserver</code></pre>
+
+    <p>
+      Откройте сайт:
+    </p>
+
+    <pre><code>http://127.0.0.1:8000/</code></pre>
+
+    <p>Проверьте:</p>
+
+    <ul>
+      <li>✅ Открывается главная страница</li>
+      <li>✅ Работает регистрация</li>
+      <li>✅ После регистрации открывается профиль</li>
+      <li>✅ Работает выход из аккаунта</li>
+      <li>✅ Без входа страница <code>/profile/</code> перенаправляет на вход</li>
+      <li>✅ Без входа страница <code>/secret/</code> тоже перенаправляет на вход</li>
+    </ul>
+
+    <div class="alert alert-success mt-3">
+      Готово! У вас работает простая авторизация на Django.
+    </div>
+  </div>
+
+  <hr>
+
+  <h2>11. Проверка пользователей через админ-панель</h2>
+
+  <div class="step">
+    <h3>Создаём администратора</h3>
+
+    <pre><code>python manage.py createsuperuser</code></pre>
+
+    <p>
+      Django попросит ввести:
+    </p>
+
+    <ul>
+      <li>имя пользователя</li>
+      <li>email</li>
+      <li>пароль <strong>(пароль если что невидимый при вводе)</strong></li>
+    </ul>
+
+    <p>
+      После этого запустите сервер:
+    </p>
+
+    <pre><code>python manage.py runserver</code></pre>
+
+    <p>
+      Откройте админ-панель:
+    </p>
+
+    <pre><code>http://127.0.0.1:8000/admin/</code></pre>
+
+    <p>
+      Войдите под созданным администратором и откройте раздел <strong>Users</strong>.
+      Там будут отображаться все зарегистрированные пользователи.
+    </p>
+
+    <div class="alert alert-info">
+      💡 Django хранит пользователей в стандартной таблице <code>auth_user</code>.
+    </div>
+  </div>
+
+  <hr>
+
+  <h2>12. Как это работает</h2>
+
+  <div class="card-custom">
+    <h3>Что такое request.user?</h3>
+
+    <p>
+      В Django каждый запрос хранится в объекте <code>request</code>.
+      Внутри него есть <code>request.user</code> — это текущий пользователь.
+    </p>
+
+    <p>Если пользователь вошёл в аккаунт:</p>
+
+    <pre><code>request.user.is_authenticated == True</code></pre>
+
+    <p>Если пользователь не вошёл:</p>
+
+    <pre><code>request.user.is_authenticated == False</code></pre>
+
+    <p>В шаблонах можно писать:</p>
+
+    <pre><code>{% if user.is_authenticated %}
+    Пользователь вошёл
+{% else %}
+    Пользователь не вошёл
+{% endif %}</code></pre>
+  </div>
+
+  <div class="card-custom">
+    <h3>Что делает @login_required?</h3>
+
+    <p>
+      <code>@login_required</code> — это декоратор, который закрывает страницу
+      от неавторизованных пользователей.
+    </p>
+
+    <p>Пример:</p>
+
+    <pre><code>@login_required
+def profile(request):
+    return render(request, 'users/profile.html')</code></pre>
+
+    <p>
+      Если пользователь вошёл — страница откроется.
+      Если не вошёл — Django перенаправит его на страницу входа.
+    </p>
+  </div>
+
+  <div class="card-custom">
+    <h3>Зачем нужен csrf_token?</h3>
+
+    <p>
+      <code>{% csrf_token %}</code> защищает форму от поддельных запросов.
+      Django требует этот токен во всех формах, которые отправляют данные методом <code>POST</code>.
+    </p>
+
+    <p>Пример:</p>
+
+    <pre><code>&lt;form method="post"&gt;
+    {% csrf_token %}
+    {{ form.as_p }}
+    &lt;button type="submit"&gt;Отправить&lt;/button&gt;
+&lt;/form&gt;</code></pre>
+
+    <div class="alert alert-warning">
+      Если забыть <code>{% csrf_token %}</code>, может появиться ошибка:
+      <br>
+      <strong>CSRF verification failed. Request aborted.</strong>
+    </div>
+  </div>
+
+  <hr>
+
+  <h2>13. Частые ошибки</h2>
+
+  <div class="card-custom">
+    <h3>Ошибка 1: TemplateDoesNotExist</h3>
+
+    <p>
+      Причина: Django не нашёл HTML-шаблон.
+    </p>
+
+    <p>Проверьте путь к файлу. Например, для страницы входа путь должен быть таким:</p>
+
+    <pre><code>users/templates/users/login.html</code></pre>
+  </div>
+
+  <div class="card-custom">
+    <h3>Ошибка 2: Reverse for 'register' not found</h3>
+
+    <p>
+      Причина: в шаблоне есть ссылка:
+    </p>
+
+    <pre><code>{% url 'register' %}</code></pre>
+
+    <p>
+      Но в <code>users/urls.py</code> нет маршрута с именем <code>register</code>.
+    </p>
+
+    <p>Проверьте, что есть такая строка:</p>
+
+    <pre><code>path('register/', views.register, name='register'),</code></pre>
+  </div>
+
+  <div class="card-custom">
+    <h3>Ошибка 3: no such table: auth_user</h3>
+
+    <p>
+      Причина: не были выполнены миграции.
+    </p>
+
+    <p>Решение:</p>
+
+    <pre><code>python manage.py migrate</code></pre>
+  </div>
+
+  <div class="card-custom">
+    <h3>Ошибка 4: CSRF verification failed</h3>
+
+    <p>
+      Причина: в форме забыли добавить:
+    </p>
+
+    <pre><code>{% csrf_token %}</code></pre>
+
+    <p>
+      Нужно добавить его внутрь каждой формы с <code>method="post"</code>.
+    </p>
+  </div>
+
+  <div class="card-custom">
+    <h3>Ошибка 5: Page not found 404</h3>
+
+    <p>
+      Причина: неправильно указан маршрут.
+    </p>
+
+    <p>Проверьте:</p>
+
+    <ul>
+      <li>есть ли нужный <code>path</code> в <code>users/urls.py</code></li>
+      <li>подключён ли <code>users.urls</code> в главном файле <code>auth_example/urls.py</code></li>
+    </ul>
+  </div>
+
+  <hr>
+
+  <h2>14. Итоговая структура проекта</h2>
+
+  <pre><code>auth_example/
+├── auth_example/
+│   ├── settings.py
+│   ├── urls.py
+│   └── ...
+├── users/
+│   ├── templates/
+│   │   └── users/
+│   │       ├── home.html
+│   │       ├── login.html
+│   │       ├── register.html
+│   │       ├── profile.html
+│   │       └── secret.html
+│   ├── forms.py
+│   ├── urls.py
+│   ├── views.py
+│   └── ...
+├── db.sqlite3
+└── manage.py</code></pre>
+
+  <hr>
+  <h2>15. Самостоятельное задание</h2>
+
+  <div class="card-custom">
+    <p>
+      Доработайте проект самостоятельно:
+    </p>
+
+    <ol>
+      <li>Добавьте ссылку «На главную» на все страницы.</li>
+      <li>Добавьте на странице профиля дату последнего входа пользователя.</li>
+      <li>Создайте страницу <code>/secret/</code>, доступную только авторизованным пользователям.</li>
+      <li>Добавьте на главную страницу приветствие для авторизованного пользователя.</li>
+      <li>Проверьте пользователей через админ-панель Django.</li>
+      <li>Создайте второго пользователя и войдите под ним.</li>
+    </ol>
+
+    <p>
+      Подсказка для даты последнего входа:
+    </p>
+
+    <pre><code>{{ user.last_login|date:"d.m.Y H:i" }}</code></pre>
+  </div>
+
+  <hr>
+
+  <h2>16. Что можно улучшить дальше</h2>
+
+  <ul>
+    <li>Добавить общий шаблон <code>base.html</code>, чтобы не повторять HTML-код</li>
+    <li>Добавить страницу редактирования профиля</li>
+    <li>Добавить аватарку пользователя</li>
+    <li>Добавить группы и роли пользователей</li>
+    <li>Ограничить доступ к страницам через права доступа</li>
+    <li>Добавить сообщения об успешном входе и выходе</li>
+  </ul>
+
+  <div class="alert alert-secondary">
+    В реальных проектах HTML-код обычно не повторяют в каждом файле.
+    Для этого создают общий шаблон <code>base.html</code> и наследуются от него.
+    Но для первого урока проще оставить отдельные HTML-файлы.
+  </div>
+
+  <hr>
+
+</div>
+</body>
+</html>
